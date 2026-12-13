@@ -1,0 +1,32 @@
+dependencies:
+  idf:
+    source:
+      type: idf
+    version: 5.4.5
+  jef-sure/pn532:
+    component_hash: 00b5d8db3e56313bc6e983fa024d806980349eb196a08620149c7f348795343b
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=5.2.0'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 0.8.2
+  joltwallet/littlefs:
+    component_hash: 98b5f96bcfbbfad65630fc3c47374e1b0da438c85432f76c7f4676010247576b
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=5.0'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 1.23.4
+direct_dependencies:
+- idf
+- jef-sure/pn532
+- joltwallet/littlefs
+manifest_hash: 3d85aab75514ff160b3e34d20f613d5cad026e5805fa7b2c6ac66b65b49a5330
+target: esp32
+version: 2.0.0

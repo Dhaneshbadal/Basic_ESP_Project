@@ -2,11 +2,9 @@
 #include <WiFi.h>
 
 // WiFi credentials
-// const char* ssid = "amar1249_2.4";
-// const char* password = "ONETWONINE129@";
 
-const char* ssid = "REPL2Gk";
-const char* password = "educ8@repl";
+const char* ssid = "YOUR_SSID";
+const char* password = "YOUR_PASSWORD";
 
 // Connection timeout: 15 seconds//
 //const unsigned long timeout = 15000;

@@ -35,3 +35,5 @@ async def receive_attendance(data: AttendancePayload):
         "message": "Attendance received successfully",
         "total": len(data.punchCards)
     }
+    
+    # uvicorn Webserver:app --host 0.0.0.0 --port 8000 --reload

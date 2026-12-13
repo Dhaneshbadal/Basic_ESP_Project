@@ -16,25 +16,25 @@
 // 1. CONFIGURATION
 // ==================================================
 
-const char* DEVICE_ID = "demo";
+const char *DEVICE_ID = "demo";
 
 // Change this to your computer's actual LAN IP
-const char* API_URL =
-  "http://192.168.1.139:8000/api/attendance";
+const char *API_URL =
+    "http://192.168.1.139:8000/api/attendance";
 
 // Fixed location: replace with actual device coordinates
-const double LATITUDE  = 27.66;
+const double LATITUDE = 27.66;
 const double LONGITUDE = 85.36;
 
 // PN532 software SPI pins
-#define PN532_SCK   18
-#define PN532_MISO  19
-#define PN532_MOSI  23
-#define PN532_SS    5
+#define PN532_SCK 18
+#define PN532_MISO 19
+#define PN532_MOSI 23
+#define PN532_SS 5
 
 // LittleFS files
-const char* FILE_PATH = "/attendance.json";
-const char* TEMP_PATH = "/attendance.tmp";
+const char *FILE_PATH = "/attendance.json";
+const char *TEMP_PATH = "/attendance.tmp";
 
 // Timing
 const unsigned long SYNC_INTERVAL = 15000;
@@ -46,11 +46,10 @@ const unsigned long CARD_REMOVAL_TIME = 1000;
 // ==================================================
 
 Adafruit_PN532 nfc(
-  PN532_SCK,
-  PN532_MISO,
-  PN532_MOSI,
-  PN532_SS
-);
+    PN532_SCK,
+    PN532_MISO,
+    PN532_MOSI,
+    PN532_SS);
 
 // ==================================================
 // 3. GLOBAL VARIABLES
@@ -72,19 +71,19 @@ bool migrateRecordIDs();
 // 4. GENERATE UNIQUE RECORD ID
 // ==================================================
 
-String generateRecordID() {
+String generateRecordID()
+{
 
   char recordID[37];
 
   snprintf(
-    recordID,
-    sizeof(recordID),
-    "%08X-%08X-%08X-%08X",
-    (unsigned int)esp_random(),
-    (unsigned int)esp_random(),
-    (unsigned int)esp_random(),
-    (unsigned int)esp_random()
-  );
+      recordID,
+      sizeof(recordID),
+      "%08X-%08X-%08X-%08X",
+      (unsigned int)esp_random(),
+      (unsigned int)esp_random(),
+      (unsigned int)esp_random(),
+      (unsigned int)esp_random());
 
   return String(recordID);
 }
@@ -93,13 +92,14 @@ String generateRecordID() {
 // 5. INITIALIZE INTERNAL CLOCK
 // ==================================================
 
-void initializeClock() {
+void initializeClock()
+{
 
   setenv("TZ", "UTC0", 1);
   tzset();
 
-  const char* date = __DATE__;
-  const char* buildTime = __TIME__;
+  const char *date = __DATE__;
+  const char *buildTime = __TIME__;
 
   char month[4];
 
@@ -112,23 +112,25 @@ void initializeClock() {
   sscanf(buildTime, "%d:%d:%d",
          &hour, &minute, &second);
 
-  const char* months[] = {
-    "Jan", "Feb", "Mar", "Apr",
-    "May", "Jun", "Jul", "Aug",
-    "Sep", "Oct", "Nov", "Dec"
-  };
+  const char *months[] = {
+      "Jan", "Feb", "Mar", "Apr",
+      "May", "Jun", "Jul", "Aug",
+      "Sep", "Oct", "Nov", "Dec"};
 
   int monthNumber = -1;
 
-  for (int i = 0; i < 12; i++) {
+  for (int i = 0; i < 12; i++)
+  {
 
-    if (strcmp(month, months[i]) == 0) {
+    if (strcmp(month, months[i]) == 0)
+    {
       monthNumber = i;
       break;
     }
   }
 
-  if (monthNumber < 0) {
+  if (monthNumber < 0)
+  {
     Serial.println("Invalid build date!");
     return;
   }
@@ -152,12 +154,14 @@ void initializeClock() {
   tv.tv_sec = epoch;
   tv.tv_usec = 0;
 
-  if (settimeofday(&tv, nullptr) == 0) {
+  if (settimeofday(&tv, nullptr) == 0)
+  {
 
     timeReady = true;
     Serial.println("Internal Clock Initialized!");
-
-  } else {
+  }
+  else
+  {
 
     Serial.println("Clock Initialization Failed!");
   }
@@ -167,15 +171,18 @@ void initializeClock() {
 // 6. GET CURRENT UTC TIME
 // ==================================================
 
-bool getCurrentTime(String &timestamp) {
+bool getCurrentTime(String &timestamp)
+{
 
-  if (!timeReady) {
+  if (!timeReady)
+  {
     return false;
   }
 
   time_t now = time(nullptr);
 
-  if (now < 1704067200) {
+  if (now < 1704067200)
+  {
     return false;
   }
 
@@ -186,11 +193,10 @@ bool getCurrentTime(String &timestamp) {
   char buffer[25];
 
   strftime(
-    buffer,
-    sizeof(buffer),
-    "%Y-%m-%dT%H:%M:%SZ",
-    &timeInfo
-  );
+      buffer,
+      sizeof(buffer),
+      "%Y-%m-%dT%H:%M:%SZ",
+      &timeInfo);
 
   timestamp = String(buffer);
 
@@ -201,11 +207,13 @@ bool getCurrentTime(String &timestamp) {
 // 7. WRITE JSON TO TEMPORARY FILE
 // ==================================================
 
-bool writeJSONToTemp(JsonDocument &doc) {
+bool writeJSONToTemp(JsonDocument &doc)
+{
 
   File file = LittleFS.open(TEMP_PATH, "w");
 
-  if (!file) {
+  if (!file)
+  {
     Serial.println("Temporary File Open Failed!");
     return false;
   }
@@ -214,7 +222,8 @@ bool writeJSONToTemp(JsonDocument &doc) {
 
   file.close();
 
-  if (written == 0) {
+  if (written == 0)
+  {
 
     Serial.println("JSON Write Failed!");
 
@@ -230,18 +239,22 @@ bool writeJSONToTemp(JsonDocument &doc) {
 // 8. REPLACE ATTENDANCE FILE
 // ==================================================
 
-bool replaceAttendanceFile() {
+bool replaceAttendanceFile()
+{
 
-  if (!LittleFS.exists(TEMP_PATH)) {
+  if (!LittleFS.exists(TEMP_PATH))
+  {
     Serial.println("Temporary File Not Found!");
     return false;
   }
 
-  if (LittleFS.exists(FILE_PATH)) {
+  if (LittleFS.exists(FILE_PATH))
+  {
     LittleFS.remove(FILE_PATH);
   }
 
-  if (!LittleFS.rename(TEMP_PATH, FILE_PATH)) {
+  if (!LittleFS.rename(TEMP_PATH, FILE_PATH))
+  {
 
     Serial.println("File Rename Failed!");
 
@@ -256,11 +269,13 @@ bool replaceAttendanceFile() {
 // Add recordId to records that do not have one
 // ==================================================
 
-bool migrateRecordIDs() {
+bool migrateRecordIDs()
+{
 
   File file = LittleFS.open(FILE_PATH, "r");
 
-  if (!file) {
+  if (!file)
+  {
     Serial.println("Migration: File Open Failed!");
     return false;
   }
@@ -271,7 +286,8 @@ bool migrateRecordIDs() {
 
   file.close();
 
-  if (error) {
+  if (error)
+  {
 
     Serial.println("Migration: Invalid JSON!");
 
@@ -279,18 +295,21 @@ bool migrateRecordIDs() {
   }
 
   JsonArray punchCards =
-    doc["punchCards"].as<JsonArray>();
+      doc["punchCards"].as<JsonArray>();
 
-  if (punchCards.isNull()) {
+  if (punchCards.isNull())
+  {
     Serial.println("Migration: Invalid Structure!");
     return false;
   }
 
   bool changed = false;
 
-  for (JsonObject punch : punchCards) {
+  for (JsonObject punch : punchCards)
+  {
 
-    if (!punch["recordId"].is<const char*>()) {
+    if (!punch["recordId"].is<const char *>())
+    {
 
       punch["recordId"] = generateRecordID();
 
@@ -298,18 +317,21 @@ bool migrateRecordIDs() {
     }
   }
 
-  if (!changed) {
+  if (!changed)
+  {
 
     Serial.println("All Records Already Have IDs!");
 
     return true;
   }
 
-  if (!writeJSONToTemp(doc)) {
+  if (!writeJSONToTemp(doc))
+  {
     return false;
   }
 
-  if (!replaceAttendanceFile()) {
+  if (!replaceAttendanceFile())
+  {
     return false;
   }
 
@@ -322,33 +344,39 @@ bool migrateRecordIDs() {
 // 10. INITIALIZE LITTLEFS
 // ==================================================
 
-void initializeLittleFS() {
+void initializeLittleFS()
+{
 
   // false prevents automatic formatting
-  if (!LittleFS.begin(false)) {
+  if (!LittleFS.begin(false))
+  {
 
     Serial.println("LittleFS Mount Failed!");
 
-    while (true) {
+    while (true)
+    {
       delay(1000);
     }
   }
 
   Serial.println("LittleFS Mounted Successfully!");
 
-  if (!LittleFS.exists(FILE_PATH)) {
+  if (!LittleFS.exists(FILE_PATH))
+  {
 
     JsonDocument doc;
 
     doc["deviceIdentifier"] = DEVICE_ID;
     doc["punchCards"].to<JsonArray>();
 
-    if (!writeJSONToTemp(doc)) {
+    if (!writeJSONToTemp(doc))
+    {
       Serial.println("Initial JSON Creation Failed!");
       return;
     }
 
-    if (!replaceAttendanceFile()) {
+    if (!replaceAttendanceFile())
+    {
       Serial.println("Initial File Creation Failed!");
       return;
     }
@@ -364,13 +392,15 @@ void initializeLittleFS() {
 // 11. READ ATTENDANCE FILE
 // ==================================================
 
-void readAttendanceFile() {
+void readAttendanceFile()
+{
 
   Serial.println("\n----- LITTLEFS DATA -----");
 
   File file = LittleFS.open(FILE_PATH, "r");
 
-  if (!file) {
+  if (!file)
+  {
 
     Serial.println("Attendance File Open Failed!");
 
@@ -379,7 +409,8 @@ void readAttendanceFile() {
 
   Serial.println("File Content:");
 
-  while (file.available()) {
+  while (file.available())
+  {
     Serial.write(file.read());
   }
 
@@ -388,31 +419,147 @@ void readAttendanceFile() {
   Serial.println("\n-------------------------");
 }
 
+void countUniqueCards()
+{
+
+  const char *UNIQUE_TEMP_PATH = "/unique_cards.tmp";
+
+  // Remove old temporary file
+  LittleFS.remove(UNIQUE_TEMP_PATH);
+
+  // Open attendance file
+  File source = LittleFS.open(FILE_PATH, "r");
+
+  if (!source)
+  {
+    Serial.println("Attendance File Open Failed!");
+    return;
+  }
+
+  size_t uniqueCount = 0;
+
+  // Find each cardIdentifier in the JSON file
+  while (source.find("\"cardIdentifier\""))
+  {
+
+    int ch;
+
+    // Find the opening quotation mark of card ID
+    do
+    {
+      ch = source.read();
+
+      if (ch == -1)
+      {
+        break;
+      }
+
+    } while (ch != '"');
+
+    if (ch == -1)
+    {
+      break;
+    }
+
+    // Read card ID
+    String cardID = "";
+
+    while (source.available())
+    {
+
+      ch = source.read();
+
+      if (ch == '"')
+      {
+        break;
+      }
+
+      cardID += (char)ch;
+    }
+
+    if (cardID.length() == 0)
+    {
+      continue;
+    }
+
+    // Check whether card ID already exists
+    bool alreadyExists = false;
+
+    File tempRead = LittleFS.open(UNIQUE_TEMP_PATH, "r");
+
+    if (tempRead)
+    {
+
+      while (tempRead.available())
+      {
+
+        String savedCard = tempRead.readStringUntil('\n');
+        savedCard.trim();
+
+        if (savedCard == cardID)
+        {
+          alreadyExists = true;
+          break;
+        }
+      }
+
+      tempRead.close();
+    }
+
+    // Save only new card IDs
+    if (!alreadyExists)
+    {
+
+      File tempWrite = LittleFS.open(UNIQUE_TEMP_PATH, "a");
+
+      if (tempWrite)
+      {
+        tempWrite.println(cardID);
+        tempWrite.close();
+
+        uniqueCount++;
+      }
+    }
+  }
+
+  source.close();
+
+  // Remove temporary file
+  LittleFS.remove(UNIQUE_TEMP_PATH);
+
+  Serial.println("\n========== NFC CARD INFORMATION ==========");
+  Serial.print("Unique Cards Saved in LittleFS: ");
+  Serial.println(uniqueCount);
+  Serial.println("==========================================");
+}
 // ==================================================
 // 12. READ NFC CARD UID
 // ==================================================
 
-String readCardUID() {
+String readCardUID()
+{
 
   uint8_t uid[7];
   uint8_t uidLength = 0;
 
   bool success = nfc.readPassiveTargetID(
-    PN532_MIFARE_ISO14443A,
-    uid,
-    &uidLength,
-    100
-  );
+      PN532_MIFARE_ISO14443A,
+      uid,
+      &uidLength,
+      100);
 
-  if (!success) {
+  if (!success)
+  {
     return "";
   }
 
   String cardUID = "";
 
-  for (uint8_t i = 0; i < uidLength; i++) {
+  for (uint8_t i = 0; i < uidLength; i++)
+  {
 
-    if (uid[i] < 0x10) {
+    if (uid[i] < 0x10)
+    {
       cardUID += "0";
     }
 
@@ -428,11 +575,13 @@ String readCardUID() {
 // 13. SAVE ATTENDANCE TO LITTLEFS
 // ==================================================
 
-bool saveAttendance(String cardUID) {
+bool saveAttendance(String cardUID)
+{
 
   String punchTime;
 
-  if (!getCurrentTime(punchTime)) {
+  if (!getCurrentTime(punchTime))
+  {
 
     Serial.println("Clock Not Ready!");
 
@@ -442,7 +591,8 @@ bool saveAttendance(String cardUID) {
   // Read existing JSON
   File file = LittleFS.open(FILE_PATH, "r");
 
-  if (!file) {
+  if (!file)
+  {
 
     Serial.println("File Read Failed!");
 
@@ -452,11 +602,12 @@ bool saveAttendance(String cardUID) {
   JsonDocument doc;
 
   DeserializationError error =
-    deserializeJson(doc, file);
+      deserializeJson(doc, file);
 
   file.close();
 
-  if (error) {
+  if (error)
+  {
 
     Serial.print("JSON Error: ");
     Serial.println(error.c_str());
@@ -465,9 +616,10 @@ bool saveAttendance(String cardUID) {
   }
 
   JsonArray punchCards =
-    doc["punchCards"].as<JsonArray>();
+      doc["punchCards"].as<JsonArray>();
 
-  if (punchCards.isNull()) {
+  if (punchCards.isNull())
+  {
 
     Serial.println("Invalid JSON Structure!");
 
@@ -487,12 +639,14 @@ bool saveAttendance(String cardUID) {
   punch["longitude"] = LONGITUDE;
 
   // Save to temporary file
-  if (!writeJSONToTemp(doc)) {
+  if (!writeJSONToTemp(doc))
+  {
     return false;
   }
 
   // Replace old file
-  if (!replaceAttendanceFile()) {
+  if (!replaceAttendanceFile())
+  {
     return false;
   }
 
@@ -514,9 +668,11 @@ bool saveAttendance(String cardUID) {
 // 14. SEND ATTENDANCE TO FASTAPI
 // ==================================================
 
-bool syncAttendance() {
+bool syncAttendance()
+{
 
-  if (WiFi.status() != WL_CONNECTED) {
+  if (WiFi.status() != WL_CONNECTED)
+  {
 
     Serial.println("WiFi Not Connected!");
 
@@ -526,7 +682,8 @@ bool syncAttendance() {
   // Read stored JSON
   File file = LittleFS.open(FILE_PATH, "r");
 
-  if (!file) {
+  if (!file)
+  {
 
     Serial.println("Attendance File Not Found!");
 
@@ -541,9 +698,10 @@ bool syncAttendance() {
   JsonDocument doc;
 
   DeserializationError error =
-    deserializeJson(doc, payload);
+      deserializeJson(doc, payload);
 
-  if (error) {
+  if (error)
+  {
 
     Serial.println("Stored JSON Invalid!");
 
@@ -551,9 +709,10 @@ bool syncAttendance() {
   }
 
   JsonArray punchCards =
-    doc["punchCards"].as<JsonArray>();
+      doc["punchCards"].as<JsonArray>();
 
-  if (punchCards.isNull() || punchCards.size() == 0) {
+  if (punchCards.isNull() || punchCards.size() == 0)
+  {
 
     Serial.println("No Attendance Records to Upload!");
 
@@ -566,7 +725,8 @@ bool syncAttendance() {
   http.setConnectTimeout(3000);
   http.setTimeout(5000);
 
-  if (!http.begin(API_URL)) {
+  if (!http.begin(API_URL))
+  {
 
     Serial.println("HTTP Connection Initialization Failed!");
 
@@ -574,9 +734,8 @@ bool syncAttendance() {
   }
 
   http.addHeader(
-    "Content-Type",
-    "application/json"
-  );
+      "Content-Type",
+      "application/json");
 
   Serial.println("\nSending Attendance to FastAPI...");
 
@@ -589,24 +748,26 @@ bool syncAttendance() {
   Serial.println(httpResponseCode);
 
   if (httpResponseCode >= 200 &&
-      httpResponseCode < 300) {
+      httpResponseCode < 300)
+  {
 
     Serial.println("Server Accepted Attendance!");
 
-    Serial.println("Local Records Preserved!");
-
     http.end();
 
-    return true;
+    // Clear records only after successful response
+    return clearUploadedRecords();
   }
 
   Serial.println("Attendance Upload Failed!");
 
-  if (httpResponseCode > 0) {
+  if (httpResponseCode > 0)
+  {
 
     Serial.println(http.getString());
-
-  } else {
+  }
+  else
+  {
 
     Serial.println("Connection Error!");
   }
@@ -618,16 +779,71 @@ bool syncAttendance() {
 }
 
 // ==================================================
+// CLEAR SUCCESSFULLY UPLOADED RECORDS
+// ==================================================
+
+bool clearUploadedRecords()
+{
+
+  JsonDocument doc;
+
+  doc["deviceIdentifier"] = DEVICE_ID;
+
+  doc["punchCards"].to<JsonArray>();
+
+  File file = LittleFS.open(TEMP_PATH, "w");
+
+  if (!file)
+  {
+
+    Serial.println("Unable to Create Empty File!");
+
+    return false;
+  }
+
+  size_t written = serializeJson(doc, file);
+
+  file.close();
+
+  if (written == 0)
+  {
+
+    Serial.println("Unable to Write Empty JSON!");
+
+    LittleFS.remove(TEMP_PATH);
+
+    return false;
+  }
+
+  LittleFS.remove(FILE_PATH);
+
+  if (!LittleFS.rename(TEMP_PATH, FILE_PATH))
+  {
+
+    Serial.println("Unable to Replace Attendance File!");
+
+    return false;
+  }
+
+  Serial.println("Uploaded Records Cleared!");
+
+  return true;
+}
+
+// ==================================================
 // 15. WIFI RECONNECTION
 // ==================================================
 
-void reconnectWiFi() {
+void reconnectWiFi()
+{
 
-  if (WiFi.status() == WL_CONNECTED) {
+  if (WiFi.status() == WL_CONNECTED)
+  {
     return;
   }
 
-  if (millis() - lastWiFiRetry >= WIFI_RETRY_INTERVAL) {
+  if (millis() - lastWiFiRetry >= WIFI_RETRY_INTERVAL)
+  {
 
     lastWiFiRetry = millis();
 
@@ -641,7 +857,8 @@ void reconnectWiFi() {
 // 16. SETUP
 // ==================================================
 
-void setup() {
+void setup()
+{
 
   Serial.begin(115200);
 
@@ -662,14 +879,16 @@ void setup() {
 
   Serial.println("Connecting WiFi...");
 
-  if (wifiManager.autoConnect("ESP32_Setup")) {
+  if (wifiManager.autoConnect("ESP32_Setup"))
+  {
 
     Serial.println("WiFi Connected!");
 
     Serial.print("ESP32 IP: ");
     Serial.println(WiFi.localIP());
-
-  } else {
+  }
+  else
+  {
 
     Serial.println("WiFi Unavailable!");
 
@@ -681,11 +900,13 @@ void setup() {
 
   uint32_t version = nfc.getFirmwareVersion();
 
-  if (!version) {
+  if (!version)
+  {
 
     Serial.println("PN532 Not Found!");
 
-    while (true) {
+    while (true)
+    {
       delay(1000);
     }
   }
@@ -706,7 +927,20 @@ void setup() {
 // 17. MAIN LOOP
 // ==================================================
 
-void loop() {
+void loop()
+{
+
+  if (Serial.available() > 0)
+  {
+
+    String command = Serial.readStringUntil('\n');
+    command.trim();
+
+    if (command.equalsIgnoreCase("CARD"))
+    {
+      countUniqueCards();
+    }
+  }
 
   // Reconnect WiFi when disconnected
   reconnectWiFi();
@@ -714,35 +948,42 @@ void loop() {
   // Read NFC card
   String currentUID = readCardUID();
 
-  if (currentUID.length() > 0) {
+  if (currentUID.length() > 0)
+  {
 
     absenceTiming = false;
 
     // Prevent repeated scan while card remains present
-    if (currentUID != lastUID) {
+    if (currentUID != lastUID)
+    {
 
       Serial.println("\nCard Detected!");
 
-      if (saveAttendance(currentUID)) {
+      if (saveAttendance(currentUID))
+      {
 
         lastUID = currentUID;
       }
     }
   }
 
-  else {
+  else
+  {
 
     // Detect card removal
-    if (lastUID.length() > 0) {
+    if (lastUID.length() > 0)
+    {
 
-      if (!absenceTiming) {
+      if (!absenceTiming)
+      {
 
         absenceTiming = true;
 
         absenceStart = millis();
       }
 
-      if (millis() - absenceStart >= CARD_REMOVAL_TIME) {
+      if (millis() - absenceStart >= CARD_REMOVAL_TIME)
+      {
 
         lastUID = "";
 
@@ -754,9 +995,11 @@ void loop() {
   }
 
   // Periodically synchronize records
-  if (WiFi.status() == WL_CONNECTED) {
+  if (WiFi.status() == WL_CONNECTED)
+  {
 
-    if (millis() - lastSyncTime >= SYNC_INTERVAL) {
+    if (millis() - lastSyncTime >= SYNC_INTERVAL)
+    {
 
       lastSyncTime = millis();
 
